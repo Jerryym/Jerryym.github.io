@@ -20,7 +20,7 @@
     }
 
     a:not(.no-styling) {
-        @apply relative bg-none link font-medium text-[var(--primary)]
+        @apply relative bg-none transition rounded-md p-1 -m-1 font-medium text-[var(--primary)]
         underline decoration-[var(--link-underline)] decoration-1 decoration-dashed underline-offset-4;
         box-decoration-break: clone;
         -webkit-box-decoration-break: clone;
@@ -37,7 +37,7 @@
     code {
         @apply bg-[var(--inline-code-bg)] text-[var(--inline-code-color)] px-1 py-0.5 rounded-md overflow-hidden;
 
-        font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+        font-family: 'Cascadia Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
         &:before {
             content:none;
         }
@@ -87,6 +87,16 @@
         @apply my-4;
         ::selection {
             @apply bg-[var(--codeblock-selection)];
+        }
+    }
+
+    .mermaid-diagram {
+        @apply my-4 overflow-x-auto;
+        svg {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin-inline: auto;
         }
     }
 

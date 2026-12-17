@@ -1,6 +1,6 @@
 ---
-import "@fontsource-variable/jetbrains-mono";
-import "@fontsource-variable/jetbrains-mono/wght-italic.css";
+import "@fontsource/cascadia-mono/400.css";
+import "@fontsource/cascadia-mono/400-italic.css";
 
 interface Props {
 	class: string;
@@ -14,15 +14,102 @@ const className = Astro.props.class;
 </div>
 
 <script>
+function readExpressiveCode(codeEle: Element | null | undefined): string {
+    return Array.from(codeEle?.querySelectorAll(".code:not(summary *)") ?? [])
+        .map(el => el.textContent)
+        .map(t => t === "\n" ? "" : t)
+        .join("\n");
+}
+
+let mermaidSeq = 0;
+let mermaidGeneration = 0;
+
+function isDarkTheme(): boolean {
+    return document.documentElement.classList.contains("dark");
+}
+
+async function renderMermaidDiagrams() {
+    const generation = ++mermaidGeneration;
+    const pending = document.querySelectorAll(
+        'pre[data-language="mermaid"]',
+    );
+    const existing = document.querySelectorAll<HTMLElement>(".mermaid-diagram[data-mermaid-source]");
+    if (pending.length === 0 && existing.length === 0) return;
+
+    const mermaid = (await import("mermaid")).default;
+    if (generation !== mermaidGeneration) return;
+
+    mermaid.initialize({
+        startOnLoad: false,
+        theme: isDarkTheme() ? "dark" : "default",
+        securityLevel: "strict",
+        htmlLabels: false,
+        flowchart: {
+            useMaxWidth: true,
+            wrappingWidth: 800,
+        },
+    });
+
+    const jobs: { host: Element; source: string }[] = [];
+    for (const pre of pending) {
+        const host = pre.closest(".expressive-code") ?? pre;
+        const source = readExpressiveCode(pre.querySelector("code"));
+        if (source.trim()) jobs.push({ host, source });
+    }
+    for (const diagram of existing) {
+        const source = diagram.dataset.mermaidSource ?? "";
+        if (source.trim()) jobs.push({ host: diagram, source });
+    }
+
+    for (const job of jobs) {
+        if (generation !== mermaidGeneration) return;
+        const id = `mermaid-${++mermaidSeq}`;
+        try {
+            const { svg, bindFunctions } = await mermaid.render(id, job.source);
+            if (generation !== mermaidGeneration) return;
+            const wrapper = document.createElement("div");
+            wrapper.className = "mermaid-diagram";
+            wrapper.dataset.mermaidSource = job.source;
+            wrapper.innerHTML = svg;
+            bindFunctions?.(wrapper);
+            job.host.replaceWith(wrapper);
+        } catch (error) {
+            console.error("Mermaid render failed", error);
+        }
+    }
+}
+
+function setupMermaid() {
+    void renderMermaidDiagrams();
+    if (window.swup?.hooks) {
+        window.swup.hooks.on("page:view", () => {
+            void renderMermaidDiagrams();
+        });
+    } else {
+        document.addEventListener("swup:enable", () => {
+            window.swup.hooks.on("page:view", () => {
+                void renderMermaidDiagrams();
+            });
+        }, { once: true });
+    }
+
+    let dark = isDarkTheme();
+    new MutationObserver(() => {
+        const next = isDarkTheme();
+        if (next === dark) return;
+        dark = next;
+        void renderMermaidDiagrams();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+}
+
+setupMermaid();
+
 document.addEventListener("click", function (e: MouseEvent) {
     const target = e.target as Element | null;
     if (target && target.classList.contains("copy-btn")) {
         const preEle = target.closest("pre");
         const codeEle = preEle?.querySelector("code");
-        const code = Array.from(codeEle?.querySelectorAll(".code:not(summary *)") ?? [])
-            .map(el => el.textContent)
-            .map(t => t === "\n" ? "" : t)
-            .join("\n");
+        const code = readExpressiveCode(codeEle);
         navigator.clipboard.writeText(code);
 
         const timeoutId = target.getAttribute("data-timeout-id");
