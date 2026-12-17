@@ -27,6 +27,9 @@ lang: ''
 
 本文将围绕该控件的实现过程，重点介绍 PreviewRenderUtility、预览窗口控件的封装、UI Toolkit 的交互与重绘机制，以及 RenderTexture 的 MSAA 配置与 GPU 资源管理。
 
+- **项目仓库：**[EchoToolchain](https://github.com/Jerryym/EchoToolchain)
+  > 📌 当前控件代码在仓库的dev分支
+
 ---
 
 ## PreviewRenderUtility：构建独立的预览渲染环境
